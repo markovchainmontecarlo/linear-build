@@ -1,0 +1,25 @@
+description = """
+Publish stage of build-basic, bonded by the finalization scope's on_complete
+fanout only after finalize passes. Publish carries the pinned build-basic
+publish prompt and a check that the publisher's recorded readback shows every
+authorized destination holding the approved commit and the PR meeting the
+assignment's base, state and check criteria.
+"""
+formula = "build-basic-publish"
+type = "expansion"
+version = 1
+contract = "graph.v2"
+
+[[template]]
+id = "{target}.publish"
+title = "Optionally publish build-basic"
+metadata = { "gc.run_target" = "gc.publisher" }
+description_file = "../assets/workflows/build-basic/publish.md"
+
+[template.check]
+max_attempts = 3
+
+[template.check.check]
+mode = "exec"
+path = "../assets/scripts/checks/publication-delivered.sh"
+timeout = "5m"

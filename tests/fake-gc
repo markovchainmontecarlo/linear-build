@@ -1,0 +1,36 @@
+#!/bin/sh
+# Fixture stand-in for `gc`: answers from files in $FIX and logs every call.
+set -eu
+printf '%s\n' "$*" >>"$FIX/gc.log"
+while [ "${1:-}" = --city ] || [ "${1:-}" = --rig ]; do shift 2; done
+
+json() {
+  if [ -f "$FIX/$1.json" ]; then cat "$FIX/$1.json"; else printf '[]\n'; fi
+}
+
+case "$1 ${2:-}" in
+  "bd show")
+    if [ -f "$FIX/bead-$3.seq" ]; then
+      n=$(cat "$FIX/bead-$3.seq")
+      printf '%s\n' $((n + 1)) >"$FIX/bead-$3.seq"
+      [ -f "$FIX/bead-$3.$n.json" ] && cat "$FIX/bead-$3.$n.json" && exit 0
+    fi
+    [ -f "$FIX/bead-$3.json" ] || { echo "no bead $3" >&2; exit 1; }
+    cat "$FIX/bead-$3.json"
+    [ ! -f "$FIX/bead-$3.fail" ] ;;
+  "bd list") json list ;;
+  "bd update") exit "$(cat "$FIX/update-exit" 2>/dev/null || echo 0)" ;;
+  "convoy status")
+    [ -f "$FIX/convoy-$3.json" ] || { echo "no convoy $3" >&2; exit 1; }
+    cat "$FIX/convoy-$3.json" ;;
+  ready*)
+    case " $* " in
+      *" --status in_progress "*"--assignee "*) json ready-assigned-in-progress ;;
+      *" --status closed "*) json ready-closed ;;
+      *" --assignee "*) json ready-assigned ;;
+      *"gc.routed_to="*) json ready-routed ;;
+      *"gc.run_target="*) json ready-run-target ;;
+      *) echo "unexpected: gc $*" >&2; exit 2 ;;
+    esac ;;
+  *) echo "unexpected: gc $*" >&2; exit 2 ;;
+esac

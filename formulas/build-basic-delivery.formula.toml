@@ -1,0 +1,98 @@
+description = """
+Delivery stages of build-basic, instantiated by the preparation scope's
+on_complete fanout after preparation passes. The templates carry the pinned
+build-basic implement, implement-same-session, review and finalize steps and
+the pinned build-base summarize-implementation step. Finalize runs inside a native scope whose body's on_complete fanout bonds
+build-basic-publish only after finalize passes, so a failed finalize never
+creates the publish step or its helper.
+"""
+formula = "build-basic-delivery"
+type = "expansion"
+version = 1
+contract = "graph.v2"
+
+[vars]
+[vars.drain_policy]
+description = "Implementation drain policy."
+default = "separate"
+
+[vars.implementation_target]
+description = "Role target for implementation work."
+default = "gc.implementation-worker"
+
+[[template]]
+id = "{target}.implement"
+title = "Drain build implementation"
+condition = "{{drain_policy}} == separate"
+metadata = { "gc.run_target" = "{implementation_target}" }
+description_file = "../assets/workflows/build-basic/implement.md"
+
+[template.drain]
+context = "separate"
+formula = "do-work"
+member_access = "exclusive"
+
+[[template]]
+id = "{target}.implement-same-session"
+title = "Drain build implementation in one shared session"
+condition = "{{drain_policy}} == same-session"
+metadata = { "gc.run_target" = "{implementation_target}" }
+description_file = "../assets/workflows/build-basic/implement-same-session.md"
+
+[template.drain]
+context = "shared"
+formula = "do-work-item"
+on_item_failure = "skip_remaining"
+member_access = "exclusive"
+
+[template.drain.item]
+single_lane = true
+
+[[template]]
+id = "{target}.summarize-implementation"
+title = "Write canonical implementation summary"
+needs = ["{target}.implement", "{target}.implement-same-session"]
+metadata = { "gc.run_target" = "gc.run-operator", "gc.build.artifact_schema" = "gc.build.implementation-summary.v1", "gc.build.artifact_path_keys" = "gc.build.implementation_summary_path" }
+description_file = "../assets/workflows/build-base/summarize-implementation.md"
+
+[template.check]
+max_attempts = 3
+
+[template.check.check]
+mode = "exec"
+path = "../assets/scripts/checks/build-artifact-valid.sh"
+timeout = "5m"
+
+[[template]]
+id = "{target}.review"
+title = "Run starter implementation review"
+needs = ["{target}.summarize-implementation"]
+metadata = { "gc.run_target" = "gc.implementation-reviewer", "gc.build.artifact_schema" = "gc.build.review.v1", "gc.build.artifact_path_keys" = "gc.build.review_report_path" }
+expand = "build-basic-review"
+expand_vars = { implementation_target = "{implementation_target}" }
+description_file = "../assets/workflows/build-basic/review.md"
+
+[[template]]
+id = "{target}.finalization"
+title = "Finalize build-basic before publication"
+needs = ["{target}.finalize"]
+metadata = { "gc.kind" = "scope", "gc.scope_name" = "finalization", "gc.scope_role" = "body", "gc.execution_routed_to" = "gc.run-operator" }
+
+[template.on_complete]
+for_each = "output.publish"
+bond = "build-basic-publish"
+
+[[template]]
+id = "{target}.finalize"
+title = "Finalize build-basic"
+needs = ["{target}.review"]
+metadata = { "gc.run_target" = "gc.run-operator", "gc.build.artifact_schema" = "gc.build.final-report.v1", "gc.build.artifact_path_keys" = "gc.build.final_report_path", "gc.scope_ref" = "{target}.finalization", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+description_file = "../assets/workflows/build-basic/finalize.md"
+
+[template.check]
+max_attempts = 3
+
+[template.check.check]
+mode = "exec"
+path = "../assets/scripts/checks/build-artifact-valid.sh"
+timeout = "5m"

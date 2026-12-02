@@ -1,0 +1,53 @@
+[pack]
+name = "linear-build"
+version = "0.1.0"
+schema = 2
+
+[imports.upstream]
+source = "https://github.com/gastownhall/gascity-packs.git//gascity/roles"
+version = "sha:5bf643ca55bd20f080994cc31414ee4596015a0c"
+
+[[patches.agent]]
+name = "implementation-worker"
+inject_fragments_append = ["linear-claim-wait"]
+max_active_sessions = 1
+
+[[patches.agent]]
+name = "run-operator"
+inject_fragments_append = ["linear-claim-wait"]
+
+[[patches.agent]]
+name = "requirements-planner"
+inject_fragments_append = ["linear-claim-wait"]
+
+[[patches.agent]]
+name = "design-author"
+inject_fragments_append = ["linear-claim-wait"]
+
+[[patches.agent]]
+name = "design-test-risk-reviewer"
+inject_fragments_append = ["linear-claim-wait"]
+
+[[patches.agent]]
+name = "task-decomposer"
+inject_fragments_append = ["linear-claim-wait"]
+
+[[patches.agent]]
+name = "implementation-reviewer"
+inject_fragments_append = ["linear-claim-wait"]
+
+[[patches.agent]]
+name = "gap-analyst"
+inject_fragments_append = ["linear-claim-wait"]
+
+[[patches.agent]]
+name = "design-implementation-reviewer"
+inject_fragments_append = ["linear-claim-wait"]
+
+[[patches.agent]]
+name = "review-synthesizer"
+inject_fragments_append = ["linear-claim-wait"]
+
+[[patches.agent]]
+name = "publisher"
+inject_fragments_append = ["linear-claim-wait"]

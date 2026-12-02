@@ -1,0 +1,180 @@
+description = """
+Default Gas City implementation of build-base with a preparation gate.
+
+Preparation (prepare through admit) runs inside one native scope whose members
+abort it on failure. The scope body's on_complete fanout instantiates delivery
+(the stock implementation drains, summary, review, finalize and publish) from
+build-basic-delivery only after the scope passes, so a failed preparation never
+creates delivery work. Plan review is gated by its recorded verdict.
+"""
+formula = "build-basic"
+version = 1
+contract = "graph.v2"
+target_required = true
+
+[catalog]
+name = "build-basic"
+description = "Run the default Gas City full-lifecycle build workflow from requirements through clean review and optional publish."
+
+[metadata.gc.methodology]
+allowed_drain_policies = ["separate", "same-session"]
+implementation_strategy = "drain"
+interaction_modes = ["interactive", "autonomous", "headless"]
+review_modes = ["report", "agent", "interactive"]
+
+[vars]
+[vars.artifact_root]
+description = "Build artifact root."
+required = true
+
+[vars.context_path]
+description = "Optional source context bundle path."
+default = ""
+
+[vars.requirements_path]
+description = "Requirements artifact path to create or reuse."
+default = ""
+
+[vars.plan_path]
+description = "Plan or design artifact path to create or reuse."
+default = ""
+
+[vars.decomposition_path]
+description = "Task decomposition artifact path to create or reuse."
+default = ""
+
+[vars.drain_policy]
+description = "Implementation drain policy."
+default = "separate"
+
+[vars.interaction_mode]
+description = "Workflow interaction posture: interactive, autonomous, or headless."
+default = "interactive"
+
+[vars.review_mode]
+description = "Review authority: report, agent, or interactive."
+default = "agent"
+
+[vars.implementation_target]
+description = "Role target for implementation work."
+default = "gc.implementation-worker"
+
+[vars.planning_formula]
+description = "Planning methodology formula used by adapters that delegate planning."
+default = "planning-base"
+
+[vars.decomposition_formula]
+description = "Decomposition methodology formula used by adapters that delegate task creation."
+default = "decomposition-base"
+
+[vars.implementation_formula]
+description = "Implementation methodology formula used by adapters that delegate implementation."
+default = "implement"
+
+[vars.implementation_item_formula]
+description = "Single-item implementation formula used by shared-drain adapters."
+default = "do-work-item"
+
+[vars.code_review_formula]
+description = "Code-review methodology formula used by adapters that delegate review."
+default = "review"
+
+[vars.review_fix_formula]
+description = "Review-fix methodology formula used after failed code-review findings."
+default = "fix-loop-base"
+
+[vars.max_iterations]
+description = "Maximum implementation/review fix attempts."
+default = "10"
+
+[vars.push]
+description = "Set true to allow final publish push after all checks pass."
+default = "false"
+
+[vars.open_pr]
+description = "Set true to allow final PR creation after all checks pass."
+default = "false"
+
+[[steps]]
+id = "preparation"
+title = "Prepare build-basic delivery"
+needs = ["prepare", "requirements", "plan", "plan-review", "decompose", "admit"]
+metadata = { "gc.kind" = "scope", "gc.scope_name" = "preparation", "gc.scope_role" = "body", "gc.execution_routed_to" = "gc.run-operator", "gc.execution_rig_context" = "{{rig_name}}" }
+
+[steps.on_complete]
+for_each = "output.delivery"
+bond = "build-basic-delivery"
+vars = { drain_policy = "{{drain_policy}}", implementation_target = "{{implementation_target}}" }
+
+[[steps]]
+id = "prepare"
+title = "Prepare build context"
+metadata = { "gc.run_target" = "gc.run-operator", "gc.scope_ref" = "preparation", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+description_file = "../assets/workflows/build-base/prepare.md"
+
+[[steps]]
+id = "requirements"
+title = "Generate requirements"
+needs = ["prepare"]
+metadata = { "gc.run_target" = "gc.requirements-planner", "gc.build.artifact_schema" = "gc.build.requirements.v1", "gc.build.artifact_path_keys" = "gc.build.requirements_path,gc.var.requirements_path", "gc.scope_ref" = "preparation", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+description_file = "../assets/workflows/build-basic/requirements.md"
+
+[steps.check]
+max_attempts = 3
+
+[steps.check.check]
+mode = "exec"
+path = "../assets/scripts/checks/build-artifact-valid.sh"
+timeout = "5m"
+
+[[steps]]
+id = "plan"
+title = "Write implementation plan"
+needs = ["requirements"]
+metadata = { "gc.run_target" = "gc.design-author", "gc.build.artifact_schema" = "gc.build.plan.v1", "gc.build.artifact_path_keys" = "gc.build.plan_path,gc.var.plan_path", "gc.scope_ref" = "preparation", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+description_file = "../assets/workflows/build-basic/plan.md"
+
+[steps.check]
+max_attempts = 3
+
+[steps.check.check]
+mode = "exec"
+path = "../assets/scripts/checks/build-artifact-valid.sh"
+timeout = "5m"
+
+[[steps]]
+id = "plan-review"
+title = "Run design review"
+needs = ["plan"]
+metadata = { "gc.run_target" = "gc.review-synthesizer", "gc.scope_ref" = "preparation", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+description_file = "../assets/workflows/build-basic/plan-review.md"
+
+[steps.check]
+max_attempts = 3
+
+[steps.check.check]
+mode = "exec"
+path = "../assets/scripts/checks/plan-review-approved.sh"
+timeout = "5m"
+
+[[steps]]
+id = "decompose"
+title = "Create task beads"
+needs = ["plan-review"]
+metadata = { "gc.run_target" = "gc.task-decomposer", "gc.build.artifact_schema" = "gc.build.decomposition.v1", "gc.build.artifact_path_keys" = "gc.build.decomposition_path,gc.var.decomposition_path", "gc.scope_ref" = "preparation", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+description_file = "../assets/workflows/build-basic/decompose.md"
+
+[steps.check]
+max_attempts = 3
+
+[steps.check.check]
+mode = "exec"
+path = "../assets/scripts/checks/build-artifact-valid.sh"
+timeout = "5m"
+
+[[steps]]
+id = "admit"
+title = "Admit delivery"
+needs = ["decompose"]
+metadata = { "gc.run_target" = "gc.run-operator", "gc.scope_ref" = "preparation", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+description_file = "../assets/workflows/build-basic/admit.md"
