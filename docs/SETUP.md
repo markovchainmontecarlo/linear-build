@@ -17,7 +17,8 @@ Use one City per project and one Rig per repository. The examples use a Rig name
 | Supervisor isolation | Set the City's home and, for multiple supervisors, its API port | [Create the City](#create-the-city) |
 | Worktree and root bindings | Set and read back metadata during dispatch | [Dispatch](#dispatch-headlessly) |
 
-The [issue reference](issues.csv) explains each remedy's origin, evidence and limits.
+The [issue reference](issues.csv) explains the Gas City and Build Basic behavior
+addressed by each current remedy, with its evidence and limits.
 
 ## Create the City
 

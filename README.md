@@ -44,17 +44,19 @@ needs City-local configuration, the watcher needs a running process, and the lau
 supplies worktree metadata. [Setup](docs/SETUP.md#what-you-need-to-activate) identifies each
 installation step.
 
-The [issue reference](docs/issues.csv) connects each problem to its affected component,
-pinned upstream sources where established, related GitHub issues, local remedy,
-activation, evidence and removal condition. Filter its `component` column to distinguish
-engine, Build Basic and local-pack problems. `unresolved` means the causal owner is still
-unknown. A related upstream issue or a source-context link does not establish the exact
-cause; the entry states when that remains unisolated.
+The [issue reference](docs/issues.csv) describes Gas City and Build Basic behavior
+addressed by Linear Build. Each entry explains the problem, our current remedy, where
+it is implemented, how to activate it, the supporting evidence and limits, and when
+the remedy can be removed. The problem and remedy are adjacent columns.
 
-`local_source` paths are relative to this repository root. Evidence names fixture cases
-in [tests/run.sh](tests/run.sh) or identifies the retained controller observation and
-its limits. References such as `c05b686:README.md#L126` identify a file and line at
-a retained Git revision. The CSV is the detailed issue record.
+Some entries address a defect; others address a configuration limitation or a gap
+between native behavior and Build Basic's needs. Each description states the distinction.
+Exact causal source locations and GitHub issue matches are identified only where
+established. An unknown source location does not replace evidence that the problem
+occurred.
+
+`local_source` paths are relative to this repository root. The catalog covers current
+upstream remedies. Git retains the history of defects fixed in Linear Build itself.
 
 ## Where changes belong
 
@@ -99,21 +101,23 @@ Live qualification of this extraction with a provider and supervisor remains ope
   agent instructions. Inspect their run evidence.
 - A request bead can remain open after the root closes. A member check can say `pass`
   while its scope failed. Read scope and root outcomes and verify the delivered candidate.
-- Some helper cleanup remains an operator responsibility. See the issue reference for
-  unresolved cases.
 
 ## Extending a remedy
 
-Establish the affected version and reproduce the observed behavior. Identify whether its
-owner is the engine, upstream pack, local pack or setup procedure. Check native settings,
-workflow composition and existing remedies before adding another mechanism. Change the
-responsible owner and add a focused regression when it can distinguish the failure.
-Update the issue reference with the source, remedy, activation, evidence limits and
-condition for removing it. When causal attribution is unknown, record that uncertainty.
+Establish the affected upstream version and reproduce the observed behavior. Check
+native settings, workflow composition and existing remedies before adding another
+mechanism. Extend the responsible formula, prompt, check, configuration or setup
+procedure and add a focused regression when it can distinguish the failure.
 
-Keep commands in [Setup](docs/SETUP.md), detailed issue records in the CSV, and this overview
-focused on how the system works. Preserve useful evidence links without copying incident
-histories into routine instructions.
+Add an issue-reference entry when a demonstrated Gas City or Build Basic problem has
+a current remedy here. State the source, activation, evidence limits and condition
+for removing the remedy. Describe configuration limitations and integration requirements
+as such. Where an exact cause is unknown, retain the observation that establishes the
+problem and the evidence supporting the remedy.
+
+Fix defects in Linear Build through its source and checks; their history belongs in
+Git. Keep commands in [Setup](docs/SETUP.md), current upstream remedy records in the CSV,
+and this overview focused on how the system works.
 
 ## Before public release
 
