@@ -7,6 +7,18 @@ installs the claim workarounds, dispatches a headless run and verifies the resul
 Use one City per project and one Rig per repository. The examples use a Rig named
 `project`; substitute your own name and absolute paths.
 
+## What you need to activate
+
+| Remedy | Activation | Instructions |
+| --- | --- | --- |
+| Formulas, worker cap and claim-wait fragment | Import the pack | [Imports](#import-the-pack), [claim wait](#claim-wait-for-yielded-commands) |
+| Claim filter | Configure `work_query` in City-local role definitions | [Filter claims](#filter-claims-with-a-city-local-work_query) |
+| Root watcher | Start a process alongside each assignment | [Unroute roots](#unroute-expanded-roots-with-the-launcher-watcher) |
+| Supervisor isolation | Set the City's home and, for multiple supervisors, its API port | [Create the City](#create-the-city) |
+| Worktree and root bindings | Set and read back metadata during dispatch | [Dispatch](#dispatch-headlessly) |
+
+The [issue reference](issues.csv) explains each remedy's origin, evidence and limits.
+
 ## Create the City
 
 On 1.5.1, one supervisor serves every registered City under a `GC_HOME`. `gc start`,

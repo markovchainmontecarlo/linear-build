@@ -1,174 +1,123 @@
-# linear-build
+# Linear Build
 
-A Gas City pack that overrides the `gascity` pack's `build-basic` workflow so one
-request runs as an ordered, gated delivery:
+Linear Build is a Gas City pack for taking a software request through planning,
+ordered implementation, review, repair and optional PR delivery. It extends the
+upstream `build-basic` workflow with checks and workarounds for demonstrated problems.
 
-- Preparation fails closed. Requirements, plan, plan review, decomposition and an `admit`
-  readback run in one scope, and implementation is created only after that scope passes.
-- Implementation items run in plan order in one shared worktree and commit their work.
-- Review findings are repaired, committed and reviewed again before finalization.
-- Finalization fails closed. A failed finalize creates no publish step.
-- Publication is tied to the approved commit. The publish check accepts only a clean
-  worktree, remote branch and PR head at the exact SHA that finalization approved.
+Supported setup: **Gas City 1.5.1** and the upstream `gascity` pack at
+[5bf643c](https://github.com/gastownhall/gascity-packs/commit/5bf643ca55bd20f080994cc31414ee4596015a0c)
+(registry release 0.1.7). The host needs `sh`, `jq` and `git`.
 
-The pack also carries workarounds for Gas City 1.5.1 claim and pool-demand defects. Each
-workaround names the upstream change that retires it.
+Follow [Setup](docs/SETUP.md) to install the pack and its operator workarounds.
 
-Supported setup: Gas City 1.5.1 with the `gascity` pack at gascity-packs commit
-[`5bf643c`](https://github.com/gastownhall/gascity-packs/commit/5bf643ca55bd20f080994cc31414ee4596015a0c)
-(registry release 0.1.7). The pack requires `sh`, `jq` and `git` on the host.
+## How it works
 
-[docs/SETUP.md](docs/SETUP.md) covers City and Rig configuration, the claim workarounds,
-headless dispatch and verification.
+A **City** hosts Gas City's orchestration. A **Rig** binds a repository to its agents.
+A **bead** is a stored work record. Formulas connect beads into a workflow.
+An **expanded workflow root** is a container whose executable child steps already exist.
 
-## Imports
+The recommended headless setup runs implementation serially in one prepared worktree.
+Independent review lanes can run in parallel.
 
-The pack replaces the ordinary Rig roles import. Its `pack.toml` imports the upstream
-roles at the same commit as the City pack:
+| Stage | What Linear Build requires |
+| --- | --- |
+| Preparation | Requirements, a plan, explicit plan-review approval, ordered task decomposition, and a readback of worktree and task bindings. A failed preparation creates no implementation work. |
+| Implementation | Execute items in dependency order on the shared worktree and commit each item's verified changes. |
+| Review and repair | Acceptance, simplicity and test-evidence reviewers inspect one candidate commit. Repair commits go back through review. |
+| Finalization | Record the approved commit and remaining requirements. A failed finalization creates no publish step. |
+| Publication | When authorized, push and open or update a PR. Check the clean worktree and recorded remote/PR readback against the approved commit. |
 
-```toml
-[imports.upstream]
-source = "https://github.com/gastownhall/gascity-packs.git//gascity/roles"
-version = "sha:5bf643ca55bd20f080994cc31414ee4596015a0c"
-```
+The formula retains the upstream separate-session implementation route. Serial shared
+implementation requires `drain_policy=same-session`; the implementation role is capped
+at one active session. Push and PR creation each default to `false`.
 
-Import the City-scoped `gascity` pack at that commit and this repository as the Rig's
-`gc` import. Both imports use the binding name `gc`, so formula targets such as
-`gc.run-operator` resolve in the Rig.
+## How the engine workarounds fit
 
-```toml
-# City pack.toml
-[imports.gc]
-source = "https://github.com/gastownhall/gascity-packs/tree/main/gascity"
-version = "sha:5bf643ca55bd20f080994cc31414ee4596015a0c"
+The Gas City engine binary stays stock. Linear Build uses native scopes to create the
+next stage only after successful preparation or finalization. Its claim query filters
+out expanded roots before a worker selects work. A separate watcher removes routes that
+can make those containers appear to need workers. The claim-wait prompt tells agents to
+observe a pending command before repeating it.
 
-# city.toml
-[[rigs]]
-name = "project"
+Importing the pack supplies formulas, role patches and prompt fragments. The claim query
+needs City-local configuration, the watcher needs a running process, and the launcher
+supplies worktree metadata. [Setup](docs/SETUP.md#what-you-need-to-activate) identifies each
+installation step.
 
-[rigs.imports.gc]
-source = "/absolute/path/to/linear-build"
-```
+The [issue reference](docs/issues.csv) connects each problem to its affected component,
+pinned upstream sources where established, related GitHub issues, local remedy,
+activation, evidence and removal condition. Filter its `component` column to distinguish
+engine, Build Basic and local-pack problems. `unresolved` means the causal owner is still
+unknown. A related upstream issue or a source-context link does not establish the exact
+cause; the entry states when that remains unisolated.
 
-`packs.lock` must record `5bf643ca55bd20f080994cc31414ee4596015a0c` for both the City pack
-and the pack's `upstream` roles. When you change the upstream pin, update both imports
-together and compare every prompt override with its new upstream counterpart (see
-[Contents](#contents)).
+`local_source` paths are relative to this repository root. Evidence names fixture cases
+in [tests/run.sh](tests/run.sh) or identifies the retained controller observation and
+its limits. References such as `c05b686:README.md#L126` identify a file and line at
+a retained Git revision. The CSV is the detailed issue record.
 
-## Contents
+## Where changes belong
 
-- `formulas/build-basic.formula.toml` overrides the stock formula. Prepare,
-  requirements, plan, plan review, decompose and `admit` run in one preparation scope
-  whose members abort the scope on failure. The scope's completion fanout bonds
-  `build-basic-delivery` from the implementation convoy that `admit` records, so a failed
-  preparation creates no implementation. The scope body carries `gc.execution_routed_to`
-  and `gc.execution_rig_context`, which 1.5.1 needs to route the fanout.
-- `formulas/build-basic-delivery.formula.toml` holds implementation, summary, review
-  and finalize, with the stock checks. Summary uses the pinned build-base prompt.
-  Finalize is the only member of a finalization scope whose completion fanout bonds
-  `formulas/build-basic-publish.formula.toml`, so a failed finalize creates no publish
-  step or helper.
-- `assets/scripts/checks/plan-review-approved.sh` gates plan review on
-  `design_review.verdict=approved`, with three attempts. A failed read or non-JSON result
-  fails the check.
-- `assets/scripts/checks/publication-delivered.sh` gates publish. It requires:
-  - a final report naming the root's full `linear.approved_sha`
-  - a clean worktree at that SHA that differs from the request baseline
-  - when push or PR creation is authorized, the publisher's `linear.publish.*` readback
-    showing the remote branch and PR head at that SHA and the PR open on its base in the
-    origin repository
-  - when the request sets `linear.required_checks=true`, a readback showing passing
-    required checks
+| Location | Responsibility |
+| --- | --- |
+| [pack.toml](pack.toml) | Pinned upstream roles, worker cap and shared prompt injection |
+| [formulas/](formulas/) | Preparation, delivery and publication graph composition |
+| [assets/workflows/](assets/workflows/) | Full step prompts, including request lookup, ordering, decisions, review and publication |
+| [assets/scripts/checks/](assets/scripts/checks/) | Executable plan-approval and publication checks |
+| [scripts/](scripts/) | Operator-installed claim query and root watcher |
+| [template-fragments/](template-fragments/) | Instructions shared by the patched roles |
 
-  A failed or non-object Gas City read fails the check. `push` and `open_pr` are read
-  correctly whether stored as strings or JSON booleans. Gas City runs gate scripts with
-  `HOME` set to the City and passes no remote credentials, so the publisher reads the
-  remote and the check compares its record.
-- `assets/workflows/build-basic/`, `build-basic-review/` and `publish/` hold full step
-  prompts. Gas City replaces an asset as a unit, so carry forward the current artifact
-  and closure contracts when updating the upstream pin. `decompose.md` and `admit.md`
-  recover open decision beads on retry through `linear.workflow_root`; those beads stay
-  outside the workflow subtree.
-- `template-fragments/linear-claim-wait.template.md` is appended to every pack role. It
-  tells an agent that a command which yields before exiting still owns its effect, and to
-  poll that command instead of treating it as no work or repeating it.
-- `scripts/linear-work-query.sh` and `scripts/linear-watch-roots.sh` are operator
-  workarounds for 1.5.1 claim and pool-demand defects. The query treats only parsed past
-  RFC 3339 `defer_until` values as due. Install them as described in
-  [docs/SETUP.md](docs/SETUP.md#filter-claims-with-a-city-local-work_query).
-- `tests/run.sh` checks the four scripts offline against fixture Gas City state
-  (`tests/fake-gc`) and disposable Git repositories.
+The City imports the upstream pack, and its Rig imports Linear Build under the same
+`gc` binding. Both upstream imports must resolve to `5bf643c`. See
+[the import procedure](docs/SETUP.md#import-the-pack).
 
-## Issue remedies
+Gas City replaces prompt assets as whole files. When changing the upstream pin, compare
+each override with its new upstream counterpart and preserve the required artifact and
+closure contracts.
 
-The upstream item names the change that retires a local remedy. "Retire when" names the
-evidence required before removing it.
+## Evidence and limits
 
-| Issue | Local remedy and owner | Upstream item | Retire when |
-| --- | --- | --- | --- |
-| Workers claim expanded workflow roots | `linear-work-query.sh` as City-local `work_query` (operator) | [gascity#6932](https://github.com/gastownhall/gascity/issues/6932), [#6461](https://github.com/gastownhall/gascity/issues/6461), [#7436](https://github.com/gastownhall/gascity/issues/7436); [PR #6934](https://github.com/gastownhall/gascity/pull/6934) | The installed release never returns an expanded outer root, drain-item root or scope latch from a claim, and root-only workflows stay claimable |
-| Expanded roots create cold-pool demand | `linear-watch-roots.sh` on a dedicated Rig (launcher) | [gascity#6932](https://github.com/gastownhall/gascity/issues/6932); [PR #6934](https://github.com/gastownhall/gascity/pull/6934) | Expanded roots produce no pool demand with zero sessions, and executable steps still wake workers |
-| Delayed claim read as no work | Claim-wait role fragment (pack) | [gascity#6748](https://github.com/gastownhall/gascity/issues/6748) | The backstop does not drain a session whose claim is recorded and whose command is still running |
-| `work_query` rejected in `[[patches.agent]]` | City-local copy of the upstream roles (operator) | To file | A pack patch can set `work_query` |
-| Root `gc.work_dir` missing | Launcher sets and reads it back after `gc sling` (procedure) | To file | `gc sling` sets root `gc.work_dir`, or stock assets derive it |
-| Implementation after failed preparation | Preparation scope, `admit`, delivery fanout (pack formula) | To file: outcome-aware dependencies | A step whose dependency closed `fail` is not released, including decompose → implement and finalize → publish |
-| Scope bodies carry no route | Route keys on the scope body (pack formula) | To file | Scope bodies carry a route usable for dynamic fragments |
-| Plan review has no executable gate | `plan-review-approved.sh` with in-step correction (pack) | None | Stock build-basic gates plan review on its verdict |
-| Publication not tied to the approved SHA | `publication-delivered.sh`, finalize and publish prompts (pack) | None | Stock build-basic checks the delivered head against the approved SHA |
-| Implementation left uncommitted | `implement-same-session.md` local commits; publish check rejects head = baseline (pack) | None | Stock assets commit each item and record the head |
-| Work items run in bead-ID order | `--deps` chaining in `decompose.md`, readback in `admit` (pack) | None | Stock decomposition orders items |
-| Requirements from the formula root | Request lookup from the launch convoy (pack prompts) | None | Stock assets resolve the request from the convoy |
-| Shared-supervisor restarts | Separate `GC_HOME` per City ([setup](docs/SETUP.md#create-the-city)) (operator) | [gascity#6798](https://github.com/gastownhall/gascity/issues/6798), [#6120](https://github.com/gastownhall/gascity/issues/6120) | Lifecycle commands for one City do not restart the supervisor serving another |
-| Publish retired before delivery | Delivery fanout keeps publish inside the run (pack formula) | [gascity#9325](https://github.com/gastownhall/gascity/issues/9325) | Publish and finalize are not retired while the launch convoy is open |
-| Passed child shown as skipped | Read child outcomes (operator) | To file | Source-item closure reflects the child outcome |
-| Stranded publish helper beads | Operator cleanup | To file after trace | No publish helper beads remain open after root close |
+At code revision `c05b686`, the offline suite recorded **54 passed, 0 failed**.
+It checks claim eligibility, watcher guards, plan approval, publication flags, failed reads,
+worktree binding and remote/PR readback using fixtures and disposable Git repositories.
 
-## Evidence and limitations
+A disposable City resolved both upstream imports, the one-session cap, rendered claim
+fragment, City-local query configuration, formulas and absolute check paths. Controller
+scenarios established a passing local-remote delivery, rejection of unapproved plan review
+and failed admission before delivery, failed finalization without publication, and
+rejection of an approved-SHA mismatch. These scenarios used scripted agent outcomes,
+`gc convoy control`, embedded Beads stores and a local bare Git remote.
 
-Each claim below is labelled by its source:
+Live qualification of this extraction with a provider and supervisor remains open.
 
-- **Offline**: `tests/run.sh` in this repository.
-- **Disposable City**: a City created with `gc init --no-start` under its own `GC_HOME`,
-  with no supervisor or provider. Configuration was inspected with `gc import`,
-  `gc config`, `gc prime` and `gc formula show`. Controller scenarios dispatched real
-  `gc sling` runs into embedded Beads stores, a deterministic script closed the agent
-  steps, every control bead was processed by `gc convoy control <bead-id>`, and pushes
-  went to a local bare repository.
-- **Live**: a supervisor-driven run with a real provider. None has been run from this
-  repository.
+- Live pool claims, the watcher's effect on cold-pool demand, and agent behavior on yielded
+  commands remain unverified. The watcher polls and cannot prevent every claim race.
+- The publication check trusts remote readback recorded by the publisher because Gas City's
+  check sandbox lacks remote credentials. Real GitHub PR readback remains unverified.
+- The publication check runs after push and cannot undo a push that already happened.
+- Request lookup, bindings, review-context checks and observation before retry remain
+  agent instructions. Inspect their run evidence.
+- A request bead can remain open after the root closes. A member check can say `pass`
+  while its scope failed. Read scope and root outcomes and verify the delivered candidate.
+- Some helper cleanup remains an operator responsibility. See the issue reference for
+  unresolved cases.
 
-| Claim | Source | Observed |
-| --- | --- | --- |
-| Claim query candidate selection, watcher guards, plan-review gate, publish gate including exact-SHA accept and reject | Offline | 54 passed, 0 failed |
-| Imports resolve `gascity` and the pack's upstream roles to `5bf643c` | Disposable City | `gc import install` and `gc import check` OK; `packs.lock` records both |
-| Implementation-worker cap and claim-wait fragment | Disposable City | `gc config explain` shows `max_active_sessions = 1`; `gc prime --strict project/gc.implementation-worker` renders the fragment |
-| Formula structure and check paths | Disposable City | Preparation members abort the scope; preparation fanout bonds `build-basic-delivery`; finalization fanout bonds `build-basic-publish`; every check resolves to an existing absolute path in stock assets or this pack |
-| `work_query` cannot be set by a pack patch | Disposable City | `gc config show` fails with `unknown field "patches.agent.work_query"` |
-| City-local `work_query` | Disposable City | `gc config show --validate` passes and both roles read back `work_query` |
-| Passing path | Disposable City | Root `pass`; publish check passed; the remote branch equals the approved SHA, which differs from the baseline |
-| Plan review not approved | Disposable City | `plan-review-approved.sh` rejected three `iterate` attempts; scope `fail`, `admit` skipped, no delivery beads |
-| Admit readback failure | Disposable City | `admit` `fail`, scope `fail`, no delivery beads |
-| Finalize failure | Disposable City | Finalize check failed three attempts; no publish beads; nothing pushed |
-| Exact-SHA mismatch | Disposable City | `publication-delivered.sh` rejected three attempts with "worktree HEAD … differs from approved …"; root `fail` |
+## Extending a remedy
 
-Limitations:
+Establish the affected version and reproduce the observed behavior. Identify whether its
+owner is the engine, upstream pack, local pack or setup procedure. Check native settings,
+workflow composition and existing remedies before adding another mechanism. Change the
+responsible owner and add a focused regression when it can distinguish the failure.
+Update the issue reference with the source, remedy, activation, evidence limits and
+condition for removing it. When causal attribution is unknown, record that uncertainty.
 
-- The formula gates have not run under a supervisor. Live pool claims, the watcher's
-  effect on pool demand and the claim-wait fragment on a real yielded command are
-  unexercised.
-- The publish check compares the publisher's recorded readback; it cannot read the remote
-  itself. Readback against a real GitHub PR is unexercised.
-- The publish check runs after the publisher's push. It fails the run on a mismatch but
-  does not undo a push that already happened.
-- Request lookup, worktree binding, review-context checks and observation of uncertain
-  effects remain agent instructions. Verify them in run evidence.
-- In the disposable runs, request beads stay open after the root closes, and a member
-  scope-check bead can read `pass` while its scope failed. Read the scope and root
-  outcomes.
+Keep commands in [Setup](docs/SETUP.md), detailed issue records in the CSV, and this overview
+focused on how the system works. Preserve useful evidence links without copying incident
+histories into routine instructions.
 
 ## Before public release
 
-- Confirm the redistribution terms for the step prompts derived from
+- Confirm redistribution terms for prompts derived from
   [gastownhall/gascity-packs](https://github.com/gastownhall/gascity-packs), which has no
   license for `gascity/` at `5bf643c`.
 - Choose a license for this repository.
