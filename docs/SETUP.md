@@ -104,7 +104,8 @@ still wake a worker when an executable step becomes ready. Install the query bef
 supervisor restart with live workflow roots.
 
 1.5.1 accepts `work_query` in an agent definition and rejects it in `[[patches.agent]]`
-(`unknown field "patches.agent.work_query"`). Set it in City-local copies instead:
+(`unknown field "patches.agent.work_query"`;
+[gascity#7673](https://github.com/gastownhall/gascity/issues/7673)). Set it in City-local copies instead:
 
 1. Copy the upstream `gascity/` directory at `5bf643c` into the City, for example as
    `<city>/gascity`. Do not edit the shared pack cache.
@@ -133,7 +134,9 @@ workflow as a control.
 ## Unroute expanded roots with the launcher watcher
 
 On 1.5.1, the controller can count a routed expanded root as worker demand, including when
-the pool has zero sessions. `scripts/linear-watch-roots.sh` moves an unassigned expanded
+the pool has zero sessions
+([gascity#6932](https://github.com/gastownhall/gascity/issues/6932),
+[gascity#6461](https://github.com/gastownhall/gascity/issues/6461)). `scripts/linear-watch-roots.sh` moves an unassigned expanded
 root to `in_progress` and removes `gc.routed_to` with guarded updates. A status change alone
 would leave a route that the orphan sweep can reopen. Executable steps keep their routes,
 and finalization still owns closing the root.
@@ -156,10 +159,11 @@ verified outcome. Verify the candidate commit directly.
 
 ## Claim wait for yielded commands
 
-The pack appends `linear-claim-wait` to every role it patches. It addresses
-[gascity#6748](https://github.com/gastownhall/gascity/issues/6748): a provider command that
-yields before exiting can be read as "no work", and the session drained while the command
-still owns its effect. No setup is needed. Confirm it renders:
+The pack appends `linear-claim-wait` to every role it patches. It tells agents to
+observe a command that yields before exiting rather than treating it as no work.
+The engine can also drain a quiet session that holds a claim
+([gascity#6748](https://github.com/gastownhall/gascity/issues/6748)); the fragment does
+not prevent that drain. No setup is needed. Confirm it renders:
 
 ```sh
 gc prime --strict project/gc.implementation-worker | grep 'still owns its effect'
