@@ -482,6 +482,7 @@ case_config() {
   step_text "$j" .acceptance-review >"$t"
   expect_text "config: acceptance lane is read-only and audits against the request" "$t" \
     "+Do not install dependencies or run test suites here" "+take its wording from the original request" \
+    "+A repair result recorded for the candidate SHA under review is evidence" \
     "-Run the required checks" "-proof commands pass"
   step_text "$j" .test-evidence-review >"$t"
   expect_text "config: test-evidence lane alone runs checks and rejects rewritten expectations" "$t" \
@@ -495,7 +496,9 @@ case_config() {
     "+criterion identifier"
   step_text "$j" .apply-review-findings >"$t"
   expect_text "config: repair runs missing checks and keeps correct expectations" "$t" \
-    "+run each missing check" "+The product is not the authority for its own tests" "+Use \`iterate\` after a changed commit"
+    "+run each missing check" "+The product is not the authority for its own tests" \
+    "+Record every check this pass runs in the review context, whether or not it" \
+    "+After running a check or making a commit, use \`iterate\`"
 
   j=$D/formula-publish.json
   step_text "$j" publish.preflight >"$t"

@@ -19,8 +19,10 @@ test that passes while asserting the wrong expectation proves nothing. Report
 product defects separately from missing evidence.
 
 This lane is read-only in the shared worktree. Inspect source, artifacts and
-the proof results recorded in the review context: item summaries and, after a
-repair, the apply step's refreshed results. The test evidence lane runs
+the proof results recorded in the review context: item summaries and the
+`## Repair Results` the apply step records there. A repair result recorded for
+the candidate SHA under review is evidence for its check; one recorded for
+another SHA is not. The test evidence lane runs
 concurrently and is the only lane that installs dependencies or runs checks in
 the worktree during review, so its results for this round may not exist yet.
 Do not install dependencies or run test suites here. Report a criterion that no
