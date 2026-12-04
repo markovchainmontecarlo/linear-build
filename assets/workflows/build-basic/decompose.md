@@ -33,7 +33,10 @@ close with `gc.outcome=fail`.
 Create task beads or a decomposition artifact from the approved requirements
 and implementation plan. Preserve traceability from each work item back to the
 relevant acceptance criteria and plan section, and record the implementation convoy
-that the `implement` formula will drain.
+that the `implement` formula will drain. Each work item carries item-level
+behavior and its proof. Create no item whose only purpose is whole-assignment
+acceptance, pushing or opening a PR: review and finalize own acceptance of the
+whole candidate, and publish owns remote delivery.
 
 Create the decomposition artifact at the path recorded on the workflow root
 bead as `gc.build.decomposition_path` (fallback

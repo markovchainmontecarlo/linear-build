@@ -16,6 +16,11 @@ Include a lightweight implementation readiness pass before decomposition:
 - risk: risky files, migrations, public interfaces, and rollback concerns are
   explicit enough for an implementer
 
+Plan tasks carry item-level behavior and its proof. Whole-assignment acceptance
+belongs to the later review and finalize stages, and push and PR delivery
+belong to publish. Do not require plan tasks for them or treat their absence as
+a finding.
+
 If you write a plan-readiness note, record it on the workflow root as
 `gc.build.plan_review_report_path=<path>`. Do not write or overwrite
 `gc.build.review_report_path`; that key is reserved for the later

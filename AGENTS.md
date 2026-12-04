@@ -11,6 +11,8 @@ problems addressed here, their current remedies, activation and evidence limits.
   upstream counterparts as whole files; when changing the upstream pin, compare each one
   with its new upstream version.
 - Run `bash tests/run.sh` after changing a script or check; it needs `sh`, `jq` and `git`.
+  Run `tests/controller.sh` ([Setup: Verify](docs/SETUP.md#verify)) after changing a
+  prompt, formula or pack setting.
 - Keep tracked content portable: generic fixtures, no machine paths, private URLs or
   credentials.
 - Distinguish source findings, offline checks, disposable controller observations and live

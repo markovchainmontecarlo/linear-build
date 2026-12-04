@@ -14,8 +14,10 @@ workflow root bead and use its `## Implementation Worktrees` section as the
 authority for code under review. `gc.work_dir` is the launcher rig root, not the
 implementation worktree. Do not inspect or edit the launcher checkout. Resolve
 relative file paths against the listed implementation worktree, run
-`cd "$WORKTREE"`, and verify `pwd -P` equals that worktree before running any
-command.
+`cd "$WORKTREE"`, and verify `pwd -P` equals that worktree before reading
+source. This lane is read-only: inspect source, diffs and artifacts, and run no
+dependency installs, builds or tests. The test evidence lane owns execution in
+the shared worktree during review.
 
 Contract: `gc.work_dir` is the launcher rig root, not the implementation worktree.
 

@@ -15,6 +15,7 @@ Use one City per project and one Rig per repository. The examples use a Rig name
 | Claim filter | Configure `work_query` in City-local role definitions | [Filter claims](#filter-claims-with-a-city-local-work_query) |
 | Root watcher | Start a process alongside each assignment | [Unroute roots](#unroute-expanded-roots-with-the-launcher-watcher) |
 | Supervisor isolation | Set the City's home and, for multiple supervisors, its API port | [Create the City](#create-the-city) |
+| Codex hook trust | Trust the Rig root's Gas City hooks in Codex before dispatch | [Create the City](#create-the-city) |
 | Worktree and root bindings | Set and read back metadata during dispatch | [Dispatch](#dispatch-headlessly) |
 
 The [issue reference](issues.csv) explains the Gas City and Build Basic behavior
@@ -43,6 +44,17 @@ gc init --template gascity --default-provider <provider> --no-start /absolute/pa
 Provider settings, credentials and trust prompts belong in `city.toml` and the provider's
 own configuration. Resolve every provider startup prompt before dispatch so no headless
 session waits on it.
+
+With Codex, `gc start` writes Gas City hooks to `.codex/hooks.json` in the Rig root, and
+Codex asks for a review of untrusted hooks when a session starts there. Gas City 1.5.1 can
+miss that dialog when Codex draws its composer first; the worker then waits until the idle
+backstop's nudge dismisses it
+([gascity#6464](https://github.com/gastownhall/gascity/issues/6464); the fix,
+[gascity#7663](https://github.com/gastownhall/gascity/pull/7663), is not in 1.5.1).
+After `gc start` has written the hooks and before dispatch, start Codex in the Rig root and
+trust its hooks in Codex's own hook-review dialog. This is the prerequisite the dialog asks
+for; it has not been verified live to prevent parked worker startups. No prompt or pack
+setting fixes the race, and the pack does not edit provider configuration.
 
 ## Import the pack
 
@@ -234,6 +246,17 @@ Run the offline suite from the repository root. It needs `sh`, `jq` and `git`:
 
 ```sh
 bash tests/run.sh   # expect: 54 passed, 0 failed
+```
+
+The controller suite resolves the pack in a disposable City and drives the native
+workflow graphs with scripted agent outcomes, a local bare remote and a fake `gh`. It needs
+Gas City 1.5.1, `bd`, `jq`, `git` and `python3`, and an unmodified upstream `gascity/`
+directory at `5bf643c`, which it copies and never writes. It starts no provider or
+supervisor, uses no network, and takes about an hour. Name cases to run a subset
+(`config s1 s3 s4 s5 preflight-fail`):
+
+```sh
+LINEAR_BUILD_UPSTREAM=/absolute/path/to/gascity bash tests/controller.sh   # expect: 33 passed, 0 failed
 ```
 
 Inspect the resolved configuration from the City directory:

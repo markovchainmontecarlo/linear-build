@@ -47,8 +47,14 @@ Trace front matter must use the validator shape exactly:
   Markdown coverage table.
 
 Use the same expectations as the `generate-requirements` stage in the GitHub
-issue fix workflow. Preserve the input target, normalize the artifact path, and
-make the acceptance criteria specific enough for plan review.
+issue fix workflow. Preserve the input target and normalize the artifact path.
+Carry every acceptance criterion the request states into Acceptance Criteria in
+the request's own words, with its identifier when the request gives one; do not
+paraphrase, merge, narrow or soften it. Elsewhere in the artifact, refer to such
+a criterion by its identifier instead of restating it. Make only the criteria
+the request leaves implicit specific enough for plan review. When a derived
+requirement conflicts with the request, the request governs: record the
+conflict in Open Questions instead of resolving it against the request.
 
 Keep the artifact approachable for a first factory run. Include the required
 schema sections:

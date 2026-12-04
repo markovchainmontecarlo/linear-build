@@ -11,9 +11,18 @@ missing evidence, and do not `iterate` on it. When a criterion names PR
 delivery, record it in the report as assigned to publish and assess the rest of
 the criterion.
 
-Run required checks, audit assertions against the acceptance criteria, identify
-coverage gaps, and verify behavior directly where useful. Distinguish a proven
-defect from missing evidence.
+This lane alone installs dependencies and runs checks in the shared worktree
+during review; the acceptance and simplicity lanes run concurrently and only
+read. Run the required checks, identify coverage gaps, and verify behavior
+directly where useful. Record each command with its observed result in the lane
+report.
+
+Audit each test's setup and assertions against the acceptance criteria in the
+original request named in the review context, not against a paraphrase or the
+current product output. A test whose expected value was changed to match the
+product, without authority in the request or governing artifacts, is not proof:
+report it as a defect in the test evidence. Distinguish a proven product defect
+from missing evidence.
 
 Check that each accepted task recorded an intended behavior, first verification
 command, proof command, changed files, and remaining risks. Verify that the

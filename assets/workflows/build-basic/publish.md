@@ -7,11 +7,27 @@ set, otherwise the default branch of the worktree's origin:
 `git -C <work_dir> symbolic-ref --short refs/remotes/origin/HEAD | sed 's|^origin/||'`.
 
 For authorized publication, verify that the final report, review approval, and
-clean implementation worktree identify the same approved commit. Start the
-built-in publish helper with that PR base and record its workflow ID. On retry
-or takeover, inspect the existing helper and reconcile its result before
-starting another. The helper's push and PR steps own the remote changes; this
-step observes their results.
+clean implementation worktree identify the same approved commit. The built-in
+publish helper's push and PR steps own the remote changes; this step observes
+their results and starts at most one helper that can still deliver. Check
+retries run this step again in a new session, so observe before acting:
+
+1. Read the helper workflow ID recorded on the workflow root as
+   `linear.publish.helper_id`, the remote branch and the PR for the branch.
+   When no ID is recorded, or an earlier start returned no receipt or an
+   uncertain result, look for an existing publish helper started for this root
+   by its vars or parent. A failed read or lookup leaves the state unresolved;
+   it is not evidence that no helper or delivery exists.
+2. A helper that is still active: wait for it to settle, then continue from
+   step 1.
+3. The remote branch and PR already hold the approved commit: record that
+   readback below and start no helper.
+4. Any read in step 1 failed: record what remains unresolved in this step's
+   notes and close reason, and start no helper.
+5. Otherwise, when no helper exists or the only helper settled without
+   delivering, start one helper with the PR base above, record its workflow ID
+   on the workflow root as `linear.publish.helper_id` before waiting, and wait
+   for it to settle.
 
 The pack-owned `publication-delivered.sh` check owns the delivery criteria. It
 runs in Gas City's gate sandbox without remote credentials, so it compares the

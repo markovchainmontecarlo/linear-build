@@ -21,9 +21,9 @@ Independent review lanes can run in parallel.
 
 | Stage | What Linear Build requires |
 | --- | --- |
-| Preparation | Requirements, a plan, explicit plan-review approval, ordered task decomposition, and a readback of worktree and task bindings. A failed preparation creates no implementation work. |
-| Implementation | Execute items in dependency order on the shared worktree and commit each item's verified changes. |
-| Review and repair | Acceptance, simplicity and test-evidence reviewers inspect one candidate commit. Repair commits go back through review. |
+| Preparation | Requirements that keep the request's stated criteria in its words, a plan, explicit plan-review approval, ordered task decomposition with item-level work only, and a readback of worktree and task bindings. A failed preparation creates no implementation work. |
+| Implementation | Execute items in dependency order on the shared worktree against the original request, and commit each item's verified changes. |
+| Review and repair | Acceptance, simplicity and test-evidence reviewers inspect one candidate commit against the original request, through an index of its sources. Only test evidence runs checks in the shared worktree while the lanes run; the repair pass runs missing checks afterwards. Repair commits go back through review. |
 | Finalization | Record the approved commit and remaining requirements. A failed finalization creates no publish step. |
 | Publication | When authorized, push and open or update a PR. Check the clean worktree and recorded remote/PR readback against the approved commit. |
 
@@ -64,10 +64,11 @@ upstream remedies. Git retains the history of defects fixed in Linear Build itse
 | --- | --- |
 | [pack.toml](pack.toml) | Pinned upstream roles, worker cap and shared prompt injection |
 | [formulas/](formulas/) | Preparation, delivery and publication graph composition |
-| [assets/workflows/](assets/workflows/) | Full step prompts, including request lookup, ordering, decisions, review and publication |
+| [assets/workflows/](assets/workflows/) | Full step prompts, including request lookup, ordering, decisions, the shared-drain item step, review and publication |
 | [assets/scripts/checks/](assets/scripts/checks/) | Executable plan-approval and publication checks |
 | [scripts/](scripts/) | Operator-installed claim query and root watcher |
 | [template-fragments/](template-fragments/) | Instructions shared by the patched roles |
+| [tests/](tests/) | Offline script checks and the provider-free controller suite |
 
 The City imports the upstream pack, and its Rig imports Linear Build under the same
 `gc` binding. Both upstream imports must resolve to `5bf643c`. See
@@ -79,26 +80,42 @@ closure contracts.
 
 ## Evidence and limits
 
-At code revision `c05b686`, the offline suite recorded **54 passed, 0 failed**.
-It checks claim eligibility, watcher guards, plan approval, publication flags, failed reads,
-worktree binding and remote/PR readback using fixtures and disposable Git repositories.
+The offline suite (`tests/run.sh`) checks claim eligibility, watcher guards, plan approval,
+publication flags, failed reads, worktree binding and remote/PR readback using fixtures and
+disposable Git repositories.
 
-A disposable City resolved both upstream imports, the one-session cap, rendered claim
-fragment, City-local query configuration, formulas and absolute check paths. Controller
-scenarios established a passing local-remote delivery, rejection of unapproved plan review
-and failed admission before delivery, failed finalization without publication, and
-rejection of an approved-SHA mismatch. These scenarios used scripted agent outcomes,
-`gc convoy control`, embedded Beads stores and a local bare Git remote.
+The controller suite (`tests/controller.sh`) builds a disposable City from City-local
+upstream and pack copies with embedded Beads stores, a local bare remote and a fake `gh`.
+It drives the real workflow graphs with `gc convoy control` while scripted handlers stand in
+for agents. [Setup](docs/SETUP.md#verify) gives the commands and expected results. The suite
+establishes three kinds of evidence:
 
-Live qualification of this extraction with a provider and supervisor remains open.
+- **Prompt routing.** Every formula resolves with absolute, existing check paths, and each
+  step receives this pack's prompt. The drain-instantiated item step receives the pack item
+  prompt. The drain step, which the controller dispatches without a session, carries no
+  per-item instructions.
+- **Native graph behavior.** A repair commit recorded as `iterate` makes the review loop run
+  a new lane and synthesis round. Failed admission creates no delivery work, and failed
+  finalization creates no publish step. The publish helper makes push ready only after
+  preflight closes, and open-pr only after push. Gas City 1.5.1 also makes push and open-pr
+  ready after a failed preflight, so their prompts read the earlier step's outcome.
+- **Effects.** The publication check passes readback that matches the bare remote and PR
+  state, and rejects a worktree HEAD beyond the approved commit.
+
+Scripted outcomes cannot show that a model follows a prompt. These results establish nothing
+about agent judgment, speed or accuracy. Live qualification with a provider and supervisor
+remains open.
 
 - Live pool claims, the watcher's effect on cold-pool demand, and agent behavior on yielded
   commands remain unverified. The watcher polls and cannot prevent every claim race.
 - The publication check trusts remote readback recorded by the publisher because Gas City's
   check sandbox lacks remote credentials. Real GitHub PR readback remains unverified.
 - The publication check runs after push and cannot undo a push that already happened.
-- Request lookup, bindings, review-context checks and observation before retry remain
-  agent instructions. Inspect their run evidence.
+- Request lookup, criterion preservation, stage ownership, item commits, review-lane
+  ownership of the shared worktree, test-expectation authority, bindings, review-context
+  checks and observation before retry remain agent instructions. Inspect their run evidence.
+- Trusting the Rig's hooks in Codex is the native prerequisite for the 1.5.1 startup-dialog
+  race; it has not been verified live, and no prompt fixes the race.
 - A request bead can remain open after the root closes. A member check can say `pass`
   while its scope failed. Read scope and root outcomes and verify the delivered candidate.
 

@@ -12,8 +12,12 @@ delivery, record it in the report as assigned to publish and assess the rest of
 the criterion.
 
 Read the acceptance, test evidence, and simplicity review reports. Deduplicate
-findings, preserve the source review lane for each finding, and classify each
-item as required fix, missing evidence, or residual risk.
+findings, preserve the source review lane and the request's criterion
+identifier for each finding, and classify each item as required fix, missing
+evidence, or residual risk. Drop an acceptance missing-evidence item that the
+same round's test evidence results already establish. Carry each remaining
+missing-evidence item to the fix lane as a check to run, with its command and
+criterion.
 
 Also read `gc.build.code_review_context_path` from the workflow root bead. When
 you carry a finding forward, include the source anchor and implementation

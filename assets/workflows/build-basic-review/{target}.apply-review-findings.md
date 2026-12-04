@@ -8,9 +8,18 @@ Observe Git state and retained effects before repeating an interrupted repair.
 
 Use implementation target {{implementation_target}} for any code changes. Read
 the starter review synthesis. If all three review lanes approve, write a no-op
-review summary. If required fixes or missing evidence remain, make the smallest
-focused changes, run the relevant proof commands, and write the review-fix
-summary under the build artifact root.
+review summary. This step runs after every review lane has closed, so it owns
+execution in the shared worktree: run each missing check the synthesis carries
+and record its result. If required fixes or missing evidence remain, make the
+smallest focused changes, run the relevant proof commands, and write the
+review-fix summary, with each command and observed result, under the build
+artifact root.
+
+Before changing any test expectation, read the criterion it covers in the
+original request named in the review context. The product is not the authority
+for its own tests: when a correct test fails, fix the product, and change an
+expectation only when the request or a governing artifact shows the expectation
+is wrong.
 
 Apply fixes to the implementation source anchor/worktree named in the review
 context, not to the launcher rig root. An unchanged root checkout is not itself

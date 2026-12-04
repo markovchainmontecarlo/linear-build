@@ -8,9 +8,8 @@ are unavailable for the repository's plan and continue. Verify that the head
 branch differs from the default branch and the PR base is the intended target.
 
 Resolve the exact approved SHA from the final report and cross-check it against
-the implementation worktree and review report. When recovering an interrupted
-publication, identify any earlier helper or worker that may have started a push
-or PR operation. Confirm that operation has settled and read back the remote
-branch and existing PR before authorizing another attempt. The outer publisher
-supervising this helper may remain active. If an earlier operation's outcome
-remains uncertain, record the unresolved operation and withhold authorization.
+the implementation worktree and review report.
+
+When every check passes, close with `gc.outcome=pass`. When any check fails,
+set `gc.outcome=fail` on this step and close with a reason that names the failed
+check; never close a failed preflight with `gc.outcome=pass`.

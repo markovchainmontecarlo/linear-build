@@ -7,10 +7,15 @@ of the launch convoy on `gc.var.convoy_id`. If an input is missing or its
 identity does not match, record which identity is missing or mismatched and the
 next available action in the review context and the step bead's notes.
 
-Gather the requirements artifact, implementation plan, decomposition artifact,
-implementation summary, changed-file summaries, task evidence, and verification
-commands into one review context file under the build artifact root. Record that
-path on the workflow root as `gc.build.code_review_context_path`.
+Write one review context file under the build artifact root that indexes the
+review sources instead of copying them. List each by absolute path or bead ID:
+the original request bead, the requirements artifact, implementation plan,
+decomposition artifact, implementation summary, each item summary, the exact
+candidate SHA, and every proof command with its recorded result and where that
+result is recorded. Reviewers and the repair pass read the sources they need in
+full from this index; the request's own wording is the authority for its
+acceptance criteria. Record the context path on the workflow root as
+`gc.build.code_review_context_path`.
 
 The implementation source of truth is the closed source anchor/worktree recorded
 by the implementation summary and task evidence. Include the source anchor id,
@@ -34,7 +39,7 @@ context. If no implementation worktree can be resolved, close this setup bead
 with `gc.outcome=fail` and record the missing source-anchor/worktree evidence.
 
 The context body must include an `## Implementation Worktrees` section before
-the artifact excerpts. For each source anchor include:
+the source index. For each source anchor include:
 
 - source anchor id
 - absolute implementation worktree path
@@ -42,13 +47,8 @@ the artifact excerpts. For each source anchor include:
 - changed files and proof commands from the item or aggregate implementation
   summary
 
-When writing artifact excerpts, append the actual file contents with commands
-such as `cat "$REQUIREMENTS_PATH"` outside any quoted heredoc. Do not write
-literal command substitutions such as `$(cat ...)` or `$(date ...)` into the
-review context. Before closing this setup bead, verify the generated context
-does not contain literal shell substitutions, for example with
-`rg -n '\$\((cat|date)' "$CONTEXT_PATH"`; any match is a setup failure to repair
-before setting `gc.outcome=pass`.
+Verify that every indexed path exists and every indexed bead reads back before
+closing.
 
 This starter factory intentionally uses only three review lanes so new users can
 see fanout/fanin without a large reviewer roster.
