@@ -493,12 +493,13 @@ case_config() {
     "-before running any command"
   step_text "$j" .synthesize-review >"$t"
   expect_text "config: synthesis carries missing evidence as checks to run" "$t" "+as a check to run" \
-    "+criterion identifier"
+    "+criterion identifier" "+carry it as established by test evidence at SHA" "-Drop an acceptance missing-evidence item"
   step_text "$j" .apply-review-findings >"$t"
   expect_text "config: repair runs missing checks and keeps correct expectations" "$t" \
     "+run each missing check" "+The product is not the authority for its own tests" \
     "+Record every check this pass runs in the review context, whether or not it" \
-    "+After running a check or making a commit, use \`iterate\`"
+    "+without rerunning it when its SHA matches the current HEAD; otherwise run the check" \
+    "+After running or recording a check, or making a commit, use \`iterate\`"
 
   j=$D/formula-publish.json
   step_text "$j" publish.preflight >"$t"

@@ -8,7 +8,8 @@ Observe Git state and retained effects before repeating an interrupted repair.
 Use implementation target {{implementation_target}} for any code changes. Read
 the starter review synthesis. If all three review lanes approve, write a no-op
 review summary. This step runs after every review lane has closed, so it owns
-execution in the shared worktree: run each missing check the synthesis carries.
+execution in the shared worktree: run each missing check the synthesis carries
+that test evidence has not already established for HEAD.
 If required fixes or missing evidence remain, make the smallest focused changes,
 run the relevant proof commands, and write the review-fix summary, with each
 command and observed result, under the build artifact root.
@@ -16,8 +17,11 @@ command and observed result, under the build artifact root.
 Record every check this pass runs in the review context, whether or not it
 committed. Set the candidate SHA the context names to the current clean HEAD,
 and under `## Repair Results` list that SHA with each command and its observed
-result. The review lanes read only the context, so a result recorded only in
-the review-fix summary does not reach them. After running a check or making a
+result. For an item the synthesis carries as established by test evidence, record
+that SHA, command and result under `## Repair Results` without rerunning it when
+its SHA matches the current HEAD; otherwise run the check. The review lanes read
+only the context, so a result recorded only in the review-fix summary does not
+reach them. After running or recording a check, or making a
 commit, use `iterate` so the loop reviews the current candidate with these
 results.
 
@@ -52,7 +56,7 @@ Contract: `gc.work_dir` is the launcher rig root, not the implementation worktre
 
 Set `code_review.verdict=done` only when acceptance, test evidence, and
 simplicity all approve after this pass. Set `code_review.verdict=iterate` when
-required fixes remain or this pass ran a check or made a commit.
+required fixes remain or this pass ran or recorded a check or made a commit.
 
 Always close with `gc.outcome=pass`,
 `code_review.verdict=done|iterate`,
