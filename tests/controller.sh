@@ -512,7 +512,9 @@ case_config() {
   expect_text "config: open-pr reads the push outcome before any PR change" "$t" "+push step's \`gc.outcome\`"
   step_text "$D/formula-build-basic-publish.json" .publish >"$t"
   expect_text "config: outer publish observes before starting a helper" "$t" "+linear.publish.helper_id" \
-    "+start no helper" "+it is not evidence that no helper or delivery exists"
+    "+start no helper" "+it is not evidence that no helper or delivery exists" \
+    "+Every authorized delivery condition defined below is already satisfied" \
+    "-The remote branch and PR already hold the approved commit"
 }
 
 case_s1() {

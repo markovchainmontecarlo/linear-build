@@ -20,8 +20,8 @@ retries run this step again in a new session, so observe before acting:
    it is not evidence that no helper or delivery exists.
 2. A helper that is still active: wait for it to settle, then continue from
    step 1.
-3. The remote branch and PR already hold the approved commit: record that
-   readback below and start no helper.
+3. Every authorized delivery condition defined below is already satisfied:
+   record that readback and start no helper.
 4. Any read in step 1 failed: record what remains unresolved in this step's
    notes and close reason, and start no helper.
 5. Otherwise, when no helper exists or the only helper settled without
